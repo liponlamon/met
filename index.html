@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>METB32 - Weather System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap');
+        body { background-color: #f8fafc; font-family: 'Sarabun', sans-serif; }
+        .form-container { border: 3px solid #22c55e; border-radius: 40px; padding: 1.5rem; background: white; max-width: 500px; margin: 10px auto; min-height: 600px; display: flex; flex-direction: column; }
+        .input-box { border: 2px solid black; text-align: center; padding: 6px; width: 100%; font-weight: bold; border-radius: 0px; }
+        .label-blue { color: #2563eb; font-weight: bold; text-decoration: underline; font-size: 0.9rem; }
+        .hidden { display: none !important; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; }
+        th { border: 1px solid black; padding: 8px; font-size: 0.85rem; color: black; transition: all 0.3s; }
+        td { border: 1px solid black; padding: 4px; text-align: center; font-weight: bold; font-size: 0.9rem; }
+        
+        /* ปุ่มสลับขนาดบอลลูน */
+        .btn-toggle { flex: 1; padding: 10px; font-weight: bold; color: white; transition: all 0.3s; border-radius: 8px; margin: 0 2px; }
+        .active-30 { background-color: #4ade80; border: 2px solid #166534; color: #064e3b; }
+        .inactive-30 { background-color: #f0fdf4; color: #166534; border: 1px solid #4ade80; }
+        
+        /* สีน้ำเงินใหม่: ปรับให้ซอฟต์ลงแบบ Slate Blue */
+        .active-100 { background-color: #60a5fa; border: 2px solid #1e40af; color: #1e3a8a; }
+        .inactive-100 { background-color: #eff6ff; color: #1e40af; border: 1px solid #60a5fa; }
+        
+        /* สีหัวตาราง */
+        .head-30 { background-color: #86efac; color: black; }
+        .head-100 { background-color: #bfdbfe; color: #1e3a8a; } /* สีฟ้าอ่อนสบายตา */
+    </style>
+</head>
+<body class="p-2">
+
+    <div id="page1" class="form-container shadow-lg">
+        <h1 class="text-[#2563eb] font-bold text-xl text-center uppercase mb-4">ข่าวสภาพอากาศขีปนวิธี</h1>
+        <div class="space-y-4">
+            <input type="text" id="station_name" class="input-box" placeholder="ชื่อสถานีตรวจอากาศ">
+            <div class="grid grid-cols-2 gap-2"><input type="number" id="lat_deg" class="input-box" placeholder="ละติจูด องศา"><input type="number" id="lat_min" class="input-box" placeholder="ละติจูด ลิปดา"></div>
+            <div class="grid grid-cols-2 gap-2"><input type="number" id="long_deg" class="input-box" placeholder="ลองติจูด องศา"><input type="number" id="long_min" class="input-box" placeholder="ลองติจูด ลิปดา"></div>
+            <input type="number" id="h_alt" class="input-box" placeholder="ความสูงสถานี (เมตร)">
+            <input type="date" id="inspect_date" class="input-box">
+            <div class="grid grid-cols-3 items-center gap-2"><span class="label-blue">พระอาทิตย์ขึ้น</span><input type="number" id="sun_rise_h" class="input-box" placeholder="ชม."><input type="number" id="sun_rise_m" class="input-box" placeholder="นาที"></div>
+            <div class="grid grid-cols-3 items-center gap-2"><span class="label-blue">พระอาทิตย์ตก</span><input type="number" id="sun_set_h" class="input-box" placeholder="ชม."><input type="number" id="sun_set_m" class="input-box" placeholder="นาที"></div>
+            <div class="grid grid-cols-2 gap-2"><input type="text" id="time_range" class="input-box" placeholder="ห้วงเวลาใช้ข่าว"><input type="text" id="release_count" class="input-box" placeholder="ครั้งที่ปล่อย"></div>
+            <button onclick="changePage(1, 2)" class="w-full bg-[#22c55e] text-white font-black py-4 rounded-full mt-4 shadow-md">ถัดไป</button>
+        </div>
+    </div>
+
+    <div id="page2" class="form-container shadow-lg hidden">
+        <h1 class="text-[#2563eb] font-bold text-xl text-center mb-4 border-b-2 border-blue-100 pb-2">ข้อมูลการปล่อย</h1>
+        <div class="space-y-3">
+            <input type="number" id="air_press" class="input-box" placeholder="ความกดอากาศ (มิลลิบาร์)">
+            <input type="number" id="dry_temp" class="input-box" placeholder="อุณหภูมิแห้ง องศา C">
+            <input type="number" id="wet_temp" class="input-box" placeholder="อุณหภูมิเปียก องศา C">
+            <div class="grid grid-cols-2 items-center gap-2"><span class="label-blue">มุมภาคจุดปล่อย</span><input type="number" id="release_azimuth" class="input-box" placeholder="องศา"></div>
+            <div class="grid grid-cols-2 items-center gap-2"><span class="label-blue">ระยะไปจุดปล่อย</span><input type="number" id="release_dist" class="input-box" placeholder="เมตร"></div>
+            <div class="grid grid-cols-3 items-center gap-2"><span class="label-blue">เวลาปล่อย</span><input type="number" id="release_h" class="input-box" placeholder="ชม."><input type="number" id="release_m" class="input-box" placeholder="นาที"></div>
+            <p class="label-blue text-center my-2">บันทึกข้อมูลผิวพื้น</p>
+            <input type="number" id="surface_wind_dir" class="input-box" placeholder="มุมภาคผิวลม (องศา)">
+            <input type="number" id="surface_wind_spd" class="input-box" placeholder="ความเร็วลม (นอต)">
+            <div class="grid grid-cols-2 gap-4 mt-6">
+                <button onclick="changePage(2, 1)" class="bg-gray-400 text-white font-bold py-3 rounded-full shadow-md">ย้อนกลับ</button>
+                <button onclick="changePage(2, 3)" class="bg-[#22c55e] text-white font-bold py-3 rounded-full shadow-md">ถัดไป</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page3" class="form-container shadow-lg hidden">
+        <div class="flex gap-2 mb-4 bg-gray-50 p-2 rounded-xl">
+            <button id="btn30" onclick="setBalloon(30)" class="btn-toggle active-30 shadow-sm">30 กรัม</button>
+            <button id="btn100" onclick="setBalloon(100)" class="btn-toggle inactive-100 shadow-sm">100 กรัม</button>
+        </div>
+        
+        <table id="dataTable">
+            <thead id="tableHead">
+                <tr class="head-30"><th>ชั้นที่</th><th>เวลา</th><th>ความสูง</th><th>มุมดิ่ง</th><th>มุมภาค</th></tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+        
+        <div class="mt-auto pt-6 flex gap-2">
+            <button id="btnBackTable" onclick="prevTableSection()" class="hidden bg-gray-400 text-white font-bold py-3 px-6 rounded-lg shadow-md">ย้อนกลับ</button>
+            <button id="btnNextTable" onclick="nextTableSection()" class="flex-1 bg-[#22c55e] text-white font-bold py-3 rounded-lg shadow-md">ถัดไป</button>
+        </div>
+    </div>
+
+    <script>
+        let currentBalloon = 30;
+        let tableSection = 1;
+
+        const timeData = {
+            30: ["0.15", "0.54", "2.24", "5.00", "7.42", "10.24", "15.42", "21.00", "26.18", "31.16", "42.24", "53.12", "64.00", "—", "—", "—"],
+            100: ["0.10", "0.36", "1.24", "2.54", "4.24", "5.48", "8.54", "12.00", "15.18", "18.08", "25.36", "32.24", "39.12", "46.00", "52.48", "59.36"]
+        };
+        const heights = ["0", "200", "500", "1000", "1500", "2000", "3000", "4000", "5000", "6000", "8000", "10000", "12000", "14000", "16000", "18000"];
+
+        function setBalloon(size) {
+            currentBalloon = size;
+            const b30 = document.getElementById('btn30');
+            const b100 = document.getElementById('btn100');
+            const head = document.getElementById('tableHead').firstElementChild;
+            const nextBtn = document.getElementById('btnNextTable');
+
+            if(size === 30) {
+                b30.className = "btn-toggle active-30 shadow-sm";
+                b100.className = "btn-toggle inactive-100 shadow-sm";
+                head.className = "head-30";
+                nextBtn.style.backgroundColor = "#22c55e";
+            } else {
+                b30.className = "btn-toggle inactive-30 shadow-sm";
+                b100.className = "btn-toggle active-100 shadow-sm";
+                head.className = "head-100";
+                nextBtn.style.backgroundColor = "#3b82f6";
+            }
+            renderTable();
+        }
+
+        function renderTable() {
+            const body = document.getElementById('tableBody');
+            body.innerHTML = "";
+            const start = (tableSection === 1) ? 0 : 11;
+            const end = (tableSection === 1) ? 10 : 15;
+
+            for (let i = start; i <= end; i++) {
+                const zone = i.toString().padStart(2, '0');
+                const row = `
+                    <tr class="${i % 2 === 0 ? 'bg-gray-50' : 'bg-white'}">
+                        <td class="bg-gray-100">${zone}</td>
+                        <td class="text-gray-500 font-normal">${timeData[currentBalloon][i]}</td>
+                        <td class="text-gray-500 font-normal">${heights[i]}</td>
+                        <td class="p-0"><input type="number" id="v_${zone}" class="w-full h-full p-2 text-center outline-none bg-transparent focus:bg-yellow-50"></td>
+                        <td class="p-0"><input type="number" id="a_${zone}" class="w-full h-full p-2 text-center outline-none bg-transparent focus:bg-yellow-50"></td>
+                    </tr>`;
+                body.innerHTML += row;
+            }
+        }
+
+        function nextTableSection() {
+            if (tableSection === 1) {
+                tableSection = 2;
+                document.getElementById('btnBackTable').classList.remove('hidden');
+                document.getElementById('btnNextTable').innerText = "คำนวณข่าว";
+                renderTable();
+            } else {
+                alert("บันทึกข้อมูลสำเร็จ! ระบบกำลังนำค่าไปคำนวณทางขีปนวิธี...");
+            }
+        }
+
+        function prevTableSection() {
+            tableSection = 1;
+            document.getElementById('btnBackTable').classList.add('hidden');
+            document.getElementById('btnNextTable').innerText = "ถัดไป";
+            renderTable();
+        }
+
+        function changePage(from, to) {
+            document.getElementById(`page${from}`).classList.add('hidden');
+            document.getElementById(`page${to}`).classList.remove('hidden');
+            if (to === 3) renderTable();
+            window.scrollTo(0,0);
+        }
+
+        window.onload = () => {
+            document.getElementById('inspect_date').value = new Date().toISOString().split('T')[0];
+        };
+    </script>
+</body>
+</html>
